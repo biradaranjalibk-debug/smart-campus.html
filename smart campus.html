@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>Smart Campus Information System</title>
+
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        body {
+            background: #f4f6f9;
+        }
+
+        .container-box {
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0px 0px 10px rgba(0,0,0,0.1);
+            margin-top: 30px;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #0d6efd;
+        }
+
+        .table-container {
+            margin-top: 20px;
+        }
+
+        canvas {
+            margin-top: 30px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="container-box">
+
+        <h1>SMART CAMPUS INFORMATION SYSTEM</h1>
+
+        <!-- Student Form -->
+        <div class="row">
+            <div class="col-md-6">
+
+                <h4>Student Registration</h4>
+
+                <input type="text" id="roll" class="form-control mb-2" placeholder="Enter Roll Number">
+
+                <input type="text" id="name" class="form-control mb-2" placeholder="Enter Name">
+
+                <input type="number" id="age" class="form-control mb-2" placeholder="Enter Age">
+
+                <select id="course" class="form-control mb-2">
+                    <option value="">Select Course</option>
+                    <option>Python</option>
+                    <option>Data Science</option>
+                    <option>AI</option>
+                    <option>Cyber Security</option>
+                </select>
+
+                <input type="number" id="m1" class="form-control mb-2" placeholder="Subject 1 Marks">
+                <input type="number" id="m2" class="form-control mb-2" placeholder="Subject 2 Marks">
+                <input type="number" id="m3" class="form-control mb-2" placeholder="Subject 3 Marks">
+                <input type="number" id="m4" class="form-control mb-2" placeholder="Subject 4 Marks">
+                <input type="number" id="m5" class="form-control mb-2" placeholder="Subject 5 Marks">
+
+                <button class="btn btn-primary w-100" onclick="registerStudent()">
+                    Register Student
+                </button>
+
+            </div>
+
+            <!-- Fee Calculator -->
+            <div class="col-md-6">
+
+                <h4>Fee Calculation</h4>
+
+                <input type="number" id="scholarship" class="form-control mb-2"
+                       placeholder="Scholarship Percentage">
+
+                <button class="btn btn-success w-100 mb-3"
+                        onclick="calculateFee()">
+                    Calculate Fee
+                </button>
+
+                <div id="feeResult"></div>
+
+                <hr>
+
+                <h4>Search Student</h4>
+
+                <input type="text" id="searchRoll"
+                       class="form-control mb-2"
+                       placeholder="Enter Roll Number">
+
+                <button class="btn btn-warning w-100"
+                        onclick="searchStudent()">
+                    Search
+                </button>
+
+                <div id="searchResult" class="mt-3"></div>
+
+            </div>
+        </div>
+
+        <!-- Student Table -->
+        <div class="table-container">
+
+            <h3 class="mt-4">Student Records</h3>
+
+            <table class="table table-bordered table-striped">
+
+                <thead class="table-dark">
+                    <tr>
+                        <th>Roll</th>
+                        <th>Name</th>
+                        <th>Age</th>
+                        <th>Course</th>
+                        <th>Average</th>
+                        <th>Grade</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+
+                <tbody id="studentTable"></tbody>
+
+            </table>
+        </div>
+
+        <!-- Analytics -->
+        <h3 class="mt-5">Student Analytics</h3>
+
+        <canvas id="studentChart"></canvas>
+
+    </div>
+</div>
+
+<script>
+
+    let students = [];
+
+    // Register Student
+    function registerStudent() {
+
+        let roll = document.getElementById("roll").value.trim();
+        let name = document.getElementById("name").value.trim();
+        let age = parseInt(document.getElementById("age").value);
+        let course = document.getElementById("course").value;
+
+        let marks = [
+            parseFloat(document.getElementById("m1").value),
+            parseFloat(document.getElementById("m2").value),
+            parseFloat(document.getElementById("m3").value),
+            parseFloat(document.getElementById("m4").value),
+            parseFloat(document.getElementById("m5").value)
+        ];
+
+        // Validation
+        if (!roll || !name || !course) {
+            alert("Please fill all fields");
+            return;
+        }
+
+        if (age <= 0 || isNaN(age)) {
+            alert("Invalid Age");
+            return;
+        }
+
+        for (let m of marks) {
+            if (isNaN(m) || m < 0 || m > 100) {
+                alert("Marks must be between 0 and 100");
+                return;
+            }
+        }
+
+        // Duplicate Roll Check
+        let exists = students.find(s => s.roll === roll);
+
+        if (exists) {
+            alert("Student already exists!");
+            return;
+        }
+
+        let total = marks.reduce((a, b) => a + b, 0);
+        let average = total / 5;
+
+        let grade = "";
+
+        if (average >= 90)
+            grade = "A+";
+
+        else if (average >= 75)
+            grade = "A";
+
+        else if (average >= 60)
+            grade = "B";
+
+        else if (average >= 50)
+            grade = "C";
+
+        else
+            grade = "Fail";
+
+        let student = {
+            roll,
+            name,
+            age,
+            course,
+            average: average.toFixed(2),
+            grade
+        };
+
+        students.push(student);
+
+        displayStudents();
+
+        updateChart();
+
+        clearForm();
+
+        alert("Student Registered Successfully!");
+    }
+
+    // Display Students
+    function displayStudents() {
+
+        let table = document.getElementById("studentTable");
+
+        table.innerHTML = "";
+
+        students.forEach((s, index) => {
+
+            table.innerHTML += `
+                <tr>
+                    <td>${s.roll}</td>
+                    <td>${s.name}</td>
+                    <td>${s.age}</td>
+                    <td>${s.course}</td>
+                    <td>${s.average}</td>
+                    <td>${s.grade}</td>
+                    <td>
+                        <button class="btn btn-danger btn-sm"
+                                onclick="deleteStudent(${index})">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    // Delete Student
+    function deleteStudent(index) {
+
+        students.splice(index, 1);
+
+        displayStudents();
+
+        updateChart();
+    }
+
+    // Search Student
+    function searchStudent() {
+
+        let roll = document.getElementById("searchRoll").value.trim();
+
+        let student = students.find(s => s.roll === roll);
+
+        let result = document.getElementById("searchResult");
+
+        if (student) {
+
+            result.innerHTML = `
+                <div class="alert alert-success">
+                    <strong>Name:</strong> ${student.name}<br>
+                    <strong>Course:</strong> ${student.course}<br>
+                    <strong>Average:</strong> ${student.average}<br>
+                    <strong>Grade:</strong> ${student.grade}
+                </div>
+            `;
+
+        } else {
+
+            result.innerHTML = `
+                <div class="alert alert-danger">
+                    Student not found!
+                </div>
+            `;
+        }
+    }
+
+    // Fee Calculation
+    function calculateFee() {
+
+        let scholarship =
+            parseFloat(document.getElementById("scholarship").value);
+
+        let baseFee = 50000;
+
+        if (isNaN(scholarship) ||
+            scholarship < 0 ||
+            scholarship > 100) {
+
+            alert("Invalid Scholarship Percentage");
+            return;
+        }
+
+        let discount = (scholarship / 100) * baseFee;
+
+        let finalFee = baseFee - discount;
+
+        document.getElementById("feeResult").innerHTML = `
+            <div class="alert alert-info">
+                <strong>Base Fee:</strong> ₹${baseFee}<br>
+                <strong>Discount:</strong> ₹${discount}<br>
+                <strong>Final Fee:</strong> ₹${finalFee}
+            </div>
+        `;
+    }
+
+    // Clear Form
+    function clearForm() {
+
+        document.getElementById("roll").value = "";
+        document.getElementById("name").value = "";
+        document.getElementById("age").value = "";
+        document.getElementById("course").value = "";
+
+        document.getElementById("m1").value = "";
+        document.getElementById("m2").value = "";
+        document.getElementById("m3").value = "";
+        document.getElementById("m4").value = "";
+        document.getElementById("m5").value = "";
+    }
+
+    // Chart
+    let chart;
+
+    function updateChart() {
+
+        let ctx = document.getElementById("studentChart");
+
+        let names = students.map(s => s.name);
+        let averages = students.map(s => s.average);
+
+        if (chart) {
+            chart.destroy();
+        }
+
+        chart = new Chart(ctx, {
+
+            type: 'bar',
+
+            data: {
+                labels: names,
+
+                datasets: [{
+                    label: 'Average Marks',
+                    data: averages,
+                    borderWidth: 1
+                }]
+            },
+
+            options: {
+                responsive: true,
+
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        max: 100
+                    }
+                }
+            }
+        });
+    }
+
+</script>
+
+</body>
+</html>
